@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Toolkit</title>
+  <style>
+    :root { --bg:#f4f6fb; --card:#fff; --ink:#20283a; --muted:#68748a; --accent:#5268d8; --border:#e5e9f2; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+    header { padding:38px 20px 28px; text-align:center; background:linear-gradient(135deg,#5369d8,#7e8df0); color:#fff; }
+    header h1 { margin:0 0 8px; font-size:2rem; }
+    header p { margin:0; opacity:.9; }
+    main { width:min(920px,92%); margin:28px auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; }
+    .card { background:var(--card); padding:22px; border-radius:16px; box-shadow:0 8px 24px rgba(35,48,90,.06); border:1px solid var(--border); }
+    h2 { margin:0 0 16px; font-size:1.2rem; }
+    label { display:block; margin:12px 0 6px; font-size:.9rem; font-weight:600; }
+    input, select, button { font:inherit; }
+    input, select { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:#fff; }
+    button { border:0; background:var(--accent); color:white; border-radius:9px; padding:10px 14px; cursor:pointer; font-weight:600; }
+    button:hover { filter:brightness(.95); }
+    .row { display:grid; grid-template-columns:1fr 100px; gap:10px; align-items:end; }
+    .result { margin-top:16px; padding:14px; border-radius:10px; background:#eef1ff; color:#3548a9; font-weight:700; min-height:48px; }
+    ul { list-style:none; padding:0; margin:14px 0 0; }
+    li { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+    li span { flex:1; overflow-wrap:anywhere; }
+    li.done span { color:var(--muted); text-decoration:line-through; }
+    .small-btn { padding:6px 9px; font-size:.8rem; background:#e9ecf7; color:#34405c; }
+    .remove { background:#fff0f0; color:#b13d45; }
+    .hint { color:var(--muted); font-size:.86rem; line-height:1.5; }
+    footer { text-align:center; color:var(--muted); padding:20px; font-size:.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Student Toolkit</h1>
+    <p>Small tools to make student life a little easier.</p>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="gpa-title">
+      <h2 id="gpa-title">GPA Calculator</h2>
+      <p class="hint">Enter your grade points and course credits to calculate a weighted GPA.</p>
+      <form id="gpa-form">
+        <label for="grade">Grade points (0–4)</label>
+        <input id="grade" type="number" min="0" max="4" step="0.01" placeholder="e.g. 3.5" required>
+        <label for="credits">Course credits</label>
+        <div class="row">
+          <input id="credits" type="number" min="1" step="1" placeholder="e.g. 3" required>
+          <button type="submit">Add course</button>
+        </div>
+      </form>
+      <ul id="courses" aria-live="polite"></ul>
+      <div class="result" id="gpa-result">Your GPA: —</div>
+      <button id="clear-courses" class="small-btn" style="margin-top:12px">Clear courses</button>
+    </section>
+    <section class="card" aria-labelledby="tasks-title">
+      <h2 id="tasks-title">Study Task List</h2>
+      <p class="hint">Add a task, mark it complete, or remove it when you're done.</p>
+      <form id="task-form">
+        <label for="task-input">New task</label>
+        <div class="row">
+          <input id="task-input" type="text" maxlength="100" placeholder="e.g. Review database notes" required>
+          <button type="submit">Add task</button>
+        </div>
+      </form>
+      <ul id="tasks" aria-live="polite"></ul>
+    </section>
+  </main>
+  <footer>Made as a small practice project using HTML, CSS, and JavaScript.</footer>
+  <script>
+    const courses = [];
+    const courseList = document.getElementById('courses');
+    const gpaResult = document.getElementById('gpa-result');
+
+    function renderCourses() {
+      courseList.innerHTML = '';
+      courses.forEach((course, index) => {
+        const item = document.createElement('li');
+        const details = document.createElement('span');
+        details.textContent = `Course ${index + 1}: ${course.grade.toFixed(2)} GPA × ${course.credits} credits`;
+        const remove = document.createElement('button');
+        remove.className = 'small-btn remove';
+        remove.textContent = 'Remove';
+        remove.addEventListener('click', () => { courses.splice(index, 1); renderCourses(); });
+        item.append(details, remove);
+        courseList.appendChild(item);
+      });
+      const totalCredits = courses.reduce((sum, course) => sum + course.credits, 0);
+      const weighted = courses.reduce((sum, course) => sum + course.grade * course.credits, 0);
+      gpaResult.textContent = totalCredits ? `Your GPA: ${(weighted / totalCredits).toFixed(2)} (${totalCredits} credits)` : 'Your GPA: —';
+    }
+
+    document.getElementById('gpa-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const grade = Number(document.getElementById('grade').value);
+      const credits = Number(document.getElementById('credits').value);
+      if (grade < 0 || grade > 4 || credits < 1) return;
+      courses.push({ grade, credits });
+      event.target.reset();
+      renderCourses();
+    });
+    document.getElementById('clear-courses').addEventListener('click', () => { courses.length = 0; renderCourses(); });
+
+    const tasks = [];
+    const taskList = document.getElementById('tasks');
+    function renderTasks() {
+      taskList.innerHTML = '';
+      tasks.forEach((task, index) => {
+        const item = document.createElement('li');
+        if (task.done) item.classList.add('done');
+        const toggle = document.createElement('button');
+        toggle.className = 'small-btn';
+        toggle.textContent = task.done ? 'Undo' : 'Done';
+        toggle.setAttribute('aria-label', task.done ? 'Mark task incomplete' : 'Mark task complete');
+        toggle.addEventListener('click', () => { task.done = !task.done; renderTasks(); });
+        const text = document.createElement('span');
+        text.textContent = task.text;
+        const remove = document.createElement('button');
+        remove.className = 'small-btn remove';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', () => { tasks.splice(index, 1); renderTasks(); });
+        item.append(toggle, text, remove);
+        taskList.appendChild(item);
+      });
+    }
+    document.getElementById('task-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const input = document.getElementById('task-input');
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ text, done: false });
+      input.value = '';
+      renderTasks();
+    });
+  </script>
+</body>
+</html>
